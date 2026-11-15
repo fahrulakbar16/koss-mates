@@ -54,11 +54,15 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
                     <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Rencana Booking</span>
                 </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#8b5cf6]"></span>
+                    <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Jatuh Tempo Pembayaran</span>
+                </div>
             </div>
 
             <!-- Desktop: month grid -->
             <div v-if="isDesktop" class="kos-calendar">
-                <FullCalendar :key="selectedClusterId" :options="calendarOptions" />
+                <FullCalendar ref="calendarRef" :key="selectedClusterId" :options="calendarOptions" />
             </div>
 
             <!-- Mobile: agenda table (grid is unreadable on narrow screens) -->
@@ -159,6 +163,7 @@ function initialClusterId() {
 }
 
 const selectedClusterId = ref(initialClusterId());
+const calendarRef = ref(null);
 
 function onClusterChange() {
     localStorage.setItem('selectedClusterId', String(selectedClusterId.value));
@@ -171,22 +176,51 @@ function onClusterChange() {
 function eventTypeLabel(type) {
     if (type === 'checkin') return 'Check-in';
     if (type === 'checkout') return 'Check-out';
+    if (type === 'payment') return 'Jatuh Tempo Pembayaran';
     return 'Rencana Check-in';
 }
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+    })[character]);
+}
+
+async function sendPaymentReminder(props) {
+    const button = document.querySelector('.send-calendar-reminder');
+    if (button) button.disabled = true;
+    try {
+        await axios.post(route('admin.calendar.reminder'), { transaction_id: props.transaction_id });
+        await Swal.fire({ icon: 'success', title: 'Reminder terkirim', text: 'Pesan diterima oleh API WhatsApp.' });
+        await fetchListEvents();
+        calendarRef.value?.getApi()?.refetchEvents();
+    } catch (error) {
+        const message = error.response?.data?.message || 'Reminder gagal dikirim.';
+        await Swal.fire({ icon: 'error', title: 'Gagal mengirim reminder', text: message });
+        if (button) button.disabled = false;
+    }
+}
+
 function showEventDetail(props) {
+    const isPayment = props.type === 'payment';
     Swal.fire({
         title: eventTypeLabel(props.type),
         html: `
             <div class="text-left text-sm">
-                <p><strong>Penyewa:</strong> ${props.tenant}</p>
-                <p><strong>Kamar:</strong> ${props.room}</p>
-                <p><strong>Boarding House:</strong> ${props.boarding_house}</p>
-                <p><strong>Status:</strong> ${props.status}</p>
+                <p><strong>Penyewa:</strong> ${escapeHtml(props.tenant)}</p>
+                <p><strong>Kamar:</strong> ${escapeHtml(props.room)}</p>
+                <p><strong>Boarding House:</strong> ${escapeHtml(props.boarding_house)}</p>
+                <p><strong>Status:</strong> ${escapeHtml(props.status)}</p>
+                ${isPayment ? `<p><strong>Jatuh tempo:</strong> ${dayjs(props.jatuh_tempo).format('DD MMM YYYY')}</p><p><strong>Sisa tagihan:</strong> Rp ${Number(props.amount || 0).toLocaleString('id-ID')}</p>` : ''}
             </div>
         `,
         icon: 'info',
-        confirmButtonText: 'Tutup',
+        showCancelButton: isPayment && Number(props.amount) > 0,
+        confirmButtonText: isPayment && Number(props.amount) > 0 ? 'Kirim reminder' : 'Tutup',
+        cancelButtonText: 'Tutup',
+        reverseButtons: true,
+    }).then((result) => {
+        if (result.isConfirmed && isPayment && Number(props.amount) > 0) sendPaymentReminder(props);
     });
 }
 
@@ -250,6 +284,7 @@ async function fetchListEvents() {
 function listItemText(props) {
     if (props.type === 'checkin') return `${props.tenant} masuk (${props.room})`;
     if (props.type === 'checkout') return `${props.tenant} keluar (${props.room})`;
+    if (props.type === 'payment') return `Jatuh tempo ${props.tenant} (${props.room})`;
     return `${props.tenant} rencana masuk (${props.room})`;
 }
 

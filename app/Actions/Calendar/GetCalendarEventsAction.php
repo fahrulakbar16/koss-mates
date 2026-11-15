@@ -37,7 +37,7 @@ class GetCalendarEventsAction
 
         // Check-in aktual
         $checkins = UserRooms::whereNotNull('start_date')
-            ->whereBetween('start_date', [$start, $end])
+            ->whereDate('start_date', '>=', $start)->whereDate('start_date', '<', $end)
             ->whereHas('room', function ($q) use ($boardingHouseIds) {
                 $q->whereIn('boarding_house_id', $boardingHouseIds);
             })
@@ -63,7 +63,7 @@ class GetCalendarEventsAction
 
         // Check-out aktual
         $checkouts = UserRooms::whereNotNull('end_date')
-            ->whereBetween('end_date', [$start, $end])
+            ->whereDate('end_date', '>=', $start)->whereDate('end_date', '<', $end)
             ->whereHas('room', function ($q) use ($boardingHouseIds) {
                 $q->whereIn('boarding_house_id', $boardingHouseIds);
             })
@@ -91,7 +91,7 @@ class GetCalendarEventsAction
         $plannedBookings = Transaction::where('type', Transaction::TYPE_BOOKED)
             ->whereIn('status', [Transaction::STATUS_PENDING, Transaction::STATUS_COMPLETED])
             ->whereNotNull('planned_checkin_date')
-            ->whereBetween('planned_checkin_date', [$start, $end])
+            ->whereDate('planned_checkin_date', '>=', $start)->whereDate('planned_checkin_date', '<', $end)
             ->whereHas('room', function ($q) use ($boardingHouseIds) {
                 $q->whereIn('boarding_house_id', $boardingHouseIds);
             })
@@ -114,6 +114,38 @@ class GetCalendarEventsAction
                     'room' => $transaction->room->name ?? '-',
                     'boarding_house' => $transaction->room->boardingHouse->name ?? '-',
                     'status' => $transaction->status,
+                ],
+            ];
+        }
+
+        // Each open transaction is its own payment event; its due date is the source of truth.
+        $paymentTransactions = Transaction::query()
+            ->whereIn('status', [Transaction::STATUS_PENDING, Transaction::STATUS_INCOMPLETE])
+            ->whereNotNull('jatuh_tempo')
+            ->whereDate('jatuh_tempo', '>=', $start)->whereDate('jatuh_tempo', '<', $end)
+            ->whereHas('room', fn ($q) => $q->whereIn('boarding_house_id', $boardingHouseIds))
+            ->with(['user', 'userRoom', 'room.boardingHouse', 'payments'])
+            ->get();
+
+        foreach ($paymentTransactions as $transaction) {
+            $outstanding = max(0, (int) $transaction->total_price - (int) $transaction->payments
+                ->where('payment_status', 'success')->sum('amount'));
+
+            $events[] = [
+                'id' => 'payment-due-' . $transaction->id,
+                'title' => 'Pembayaran: ' . ($transaction->user->name ?? 'N/A') . ' (' . ($transaction->room->name ?? '-') . ')',
+                'allDay' => true,
+                'start' => $transaction->jatuh_tempo->toDateString(),
+                'color' => '#8b5cf6',
+                'extendedProps' => [
+                    'type' => 'payment',
+                    'transaction_id' => $transaction->id,
+                    'tenant' => $transaction->user->name ?? 'N/A',
+                    'room' => $transaction->room->name ?? '-',
+                    'boarding_house' => $transaction->room->boardingHouse->name ?? '-',
+                    'status' => $transaction->status === Transaction::STATUS_INCOMPLETE ? 'Dibayar sebagian' : 'Belum dibayar',
+                    'amount' => $outstanding,
+                    'jatuh_tempo' => $transaction->jatuh_tempo->toDateString(),
                 ],
             ];
         }

@@ -234,6 +234,7 @@ Route::middleware(['auth', 'role:Pengelola|Superadmin'])->group(function () {
 Route::prefix('admin/calendar')->middleware(['auth', 'role:Superadmin|Pengelola|Pemilik'])->group(function () {
     Route::get('/', [\App\Http\Controllers\Admin\CalendarController::class, 'index'])->name('admin.calendar.index');
     Route::get('/events', [\App\Http\Controllers\Admin\CalendarController::class, 'events'])->name('admin.calendar.events');
+    Route::post('/reminder', [\App\Http\Controllers\Admin\CalendarController::class, 'sendReminder'])->name('admin.calendar.reminder');
 });
 
 // Import Management
