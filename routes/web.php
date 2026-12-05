@@ -236,7 +236,6 @@ Route::prefix('admin/calendar')->middleware(['auth', 'role:Superadmin|Pengelola|
     Route::get('/', [\App\Http\Controllers\Admin\CalendarController::class, 'index'])->name('admin.calendar.index');
     Route::get('/events', [\App\Http\Controllers\Admin\CalendarController::class, 'events'])->name('admin.calendar.events');
     Route::post('/reminder', [\App\Http\Controllers\Admin\CalendarController::class, 'sendReminder'])->name('admin.calendar.reminder');
-    Route::post('/expiring-report', [\App\Http\Controllers\Admin\CalendarController::class, 'sendExpiringReport'])->middleware('role:Superadmin')->name('admin.calendar.expiring-report');
 });
 
 // Import Management

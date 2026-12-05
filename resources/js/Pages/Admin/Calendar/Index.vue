@@ -13,10 +13,6 @@
                     Lihat jadwal check-in, check-out, dan rencana booking penyewa per cluster.
                 </p>
             </div>
-            <button v-if="isSuperadmin" type="button" :disabled="sendingExpiringReport" @click="sendExpiringReport"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold shadow-lg shadow-primary-500/20 hover:bg-primary-700 disabled:opacity-60 disabled:cursor-not-allowed transition-all">
-                {{ sendingExpiringReport ? 'Mengirim...' : 'Kirim Laporan Sewa Habis (7 Hari)' }}
-            </button>
         </div>
 
         <!-- Cluster Selector -->
@@ -150,32 +146,6 @@ defineOptions({
 
 const page = usePage();
 const clusters = computed(() => page.props.clusters || []);
-const isSuperadmin = computed(() => (page.props.auth?.roles || []).includes('Superadmin'));
-const sendingExpiringReport = ref(false);
-
-async function sendExpiringReport() {
-    const confirm = await Swal.fire({
-        icon: 'question',
-        title: 'Kirim laporan sewa habis?',
-        text: 'Daftar penghuni yang masa sewanya habis 7 hari ke depan akan dikirim ke WhatsApp admin.',
-        showCancelButton: true,
-        confirmButtonText: 'Kirim',
-        cancelButtonText: 'Batal',
-        reverseButtons: true,
-    });
-    if (!confirm.isConfirmed) return;
-
-    sendingExpiringReport.value = true;
-    try {
-        const { data } = await axios.post(route('admin.calendar.expiring-report'));
-        await Swal.fire({ icon: 'success', title: 'Laporan terkirim', text: data.message || 'Pesan diterima oleh API WhatsApp.' });
-    } catch (error) {
-        const message = error.response?.data?.message || 'Laporan gagal dikirim.';
-        await Swal.fire({ icon: 'error', title: 'Gagal mengirim laporan', text: message });
-    } finally {
-        sendingExpiringReport.value = false;
-    }
-}
 
 function initialClusterId() {
     const urlParams = new URLSearchParams(window.location.search);
