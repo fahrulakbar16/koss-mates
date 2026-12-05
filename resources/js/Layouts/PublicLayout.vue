@@ -18,6 +18,9 @@
                         <a :href="route('boarding-houses.public.index')"
                             class="text-sm font-bold text-gray-700 hover:text-primary-600 :text-primary-400 transition-colors cursor-pointer">Cari
                             Kos</a>
+                        <a :href="route('rooms.public.available')"
+                            class="text-sm font-bold text-gray-700 hover:text-primary-600 :text-primary-400 transition-colors cursor-pointer">Kamar
+                            Kosong</a>
                         <a href="/#features" @click.prevent="handleAnchorClick('features')"
                             class="text-sm font-bold text-gray-700 hover:text-primary-600 :text-primary-400 transition-colors cursor-pointer">Fitur</a>
                         <a href="/#how-it-works" @click.prevent="handleAnchorClick('how-it-works')"
@@ -69,6 +72,9 @@
                         <a :href="route('boarding-houses.public.index')"
                             class="block px-4 py-3 text-base font-bold rounded-full hover:bg-gray-50 :bg-gray-800 text-gray-600 cursor-pointer">Cari
                             Kos</a>
+                        <a :href="route('rooms.public.available')"
+                            class="block px-4 py-3 text-base font-bold rounded-full hover:bg-gray-50 :bg-gray-800 text-gray-600 cursor-pointer">Kamar
+                            Kosong</a>
                         <a href="/#features" @click.prevent="handleAnchorClick('features'); closeMobileMenu()"
                             class="block px-4 py-3 text-base font-bold rounded-full hover:bg-gray-50 :bg-gray-800 text-gray-600 cursor-pointer">Fitur</a>
                         <a href="/#how-it-works" @click.prevent="handleAnchorClick('how-it-works'); closeMobileMenu()"
@@ -128,6 +134,10 @@
                             <li>
                                 <Link :href="route('boarding-houses.public.index')"
                                     class="hover:text-primary-600 transition-colors">Cari Kos</Link>
+                            </li>
+                            <li>
+                                <Link :href="route('rooms.public.available')"
+                                    class="hover:text-primary-600 transition-colors">Kamar Kosong</Link>
                             </li>
                             <li>
                                 <Link href="/#features" class="hover:text-primary-600 transition-colors">Fitur</Link>

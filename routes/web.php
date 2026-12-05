@@ -20,6 +20,7 @@ use \App\Http\Controllers\Penyewa\RoomController as PenyewaRoomController;
 Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
 Route::get('/kos', [WelcomeController::class, 'list'])->name('boarding-houses.public.index');
 Route::get('/kos/{boardingHouse}', [WelcomeController::class, 'show'])->name('boarding-houses.public.show');
+Route::get('/kamar-kosong', [WelcomeController::class, 'availableRooms'])->name('rooms.public.available');
 
 // Activity Logs
 Route::get('/activity-logs', [LogActivityController::class, 'index'])->name('activity-logs.index')->middleware('auth');
