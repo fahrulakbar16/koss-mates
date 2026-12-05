@@ -18,3 +18,8 @@ Schedule::command('billing:create-monthly')
 Schedule::command('billing:send-reminders')
     ->dailyAt('08:00')
     ->withoutOverlapping();
+
+// Laporan penghuni yang masa sewanya habis 7 hari ke depan, dikirim ke WA admin
+Schedule::command('rental:send-expiring-report --days=7')
+    ->weeklyOn(1, '08:00')
+    ->withoutOverlapping();

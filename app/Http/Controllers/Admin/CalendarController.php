@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Services\FonnteApiService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -90,5 +91,20 @@ class CalendarController extends Controller
         });
 
         return response()->json($result);
+    }
+
+    /**
+     * Kirim manual laporan penghuni yang masa sewanya habis 7 hari ke depan ke WA admin.
+     */
+    public function sendExpiringReport()
+    {
+        $exitCode = Artisan::call('rental:send-expiring-report', ['--days' => 7]);
+        $output = trim(Artisan::output());
+
+        if ($exitCode !== 0) {
+            return response()->json(['message' => $output ?: 'Laporan gagal dikirim.'], 500);
+        }
+
+        return response()->json(['success' => true, 'message' => $output]);
     }
 }

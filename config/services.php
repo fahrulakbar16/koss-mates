@@ -61,6 +61,7 @@ return [
     'fonnte' => [
         'api_token' => env('FONNTE_API_TOKEN', ''),
         'base_url' => env('FONNTE_BASE_URL', 'https://api.fonnte.com'),
+        'report_target' => env('FONNTE_REPORT_TARGET', '6287772777061'),
     ],
 
     'firebase' => [
